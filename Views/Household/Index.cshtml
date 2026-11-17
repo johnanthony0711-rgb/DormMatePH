@@ -1,0 +1,49 @@
+﻿@{
+    ViewData["Title"] = "My Household";
+}
+
+<div class="container mt-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <h2>My Household</h2>
+
+    @if (TempData["InviteCode"] != null)
+    {
+        <div class="alert alert-info mt-3">
+            <h5>Your Household InviteCode</h5>
+
+            <h3 class="fw-bold">
+                @TempData["InviteCode"]
+            </h3>
+
+            <p class="mb-0">
+                Share this code with your housemates.
+            </p>
+        </div>
+    }
+
+    <div class="card mt-4 shadow-sm">
+        <div class="card-body">
+            <h5>Household Setup Completed</h5>
+
+            <p>
+                You are now associated with a household.
+                You can proceed to the DormMate PH dashboard.
+            </p>
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="btn btn-primary">
+                Go to Dashboard
+            </a>
+        </div>
+    </div>
+
+</div>
+

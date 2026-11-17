@@ -20,13 +20,76 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
+
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark"
+           asp-controller="Household"
+           asp-action="Index">
+            My Household
+        </a>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link text-dark"
+           asp-controller="Household"
+           asp-action="Create">
+            Create Household
+        </a>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link text-dark"
+           asp-controller="Household"
+           asp-action="Join">
+            Join Household
+        </a>
+    </li>
+}
+
                     </ul>
+
+                    <ul class="navbar-nav ms-auto align-items-center">
+                    @if (User.Identity?.IsAuthenticated == true)
+                     {
+                     <span class="navbar-text me-3">
+                      Hello, @User.Identity.Name
+                    </span>
+
+                     <form asp-controller="Account"
+                asp-action="Logout"
+             method="post"
+          class="d-inline">
+
+        <button type="submit"
+                class="btn btn-outline-danger">
+            Logout
+        </button>
+    </form>
+}
+else
+{
+    <a asp-controller="Account"
+       asp-action="Login"
+       class="nav-link">
+        Login
+    </a>
+
+    <a asp-controller="Account"
+       asp-action="Register"
+       class="nav-link">
+        Register
+    </a>
+}
+
                 </div>
             </div>
         </nav>

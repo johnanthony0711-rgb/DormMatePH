@@ -35,8 +35,34 @@ namespace DormMatePH.Data
         {
             base.OnModelCreating(builder);
 
+            builder.Entity<Household>()
+                .HasIndex(h => h.InviteCode)
+                .IsUnique();
 
-            builder.Entity<Household>(entity =>
+            builder.Entity<Household>()
+                .Property(h => h.InviteCode)
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Entity<Household>()
+                .Property(h => h.HouseholdName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            builder.Entity<User>()
+                .HasOne(u => u.Household)
+                .WithMany(h => h.Members)
+                .HasForeignKey(u => u.HouseholdId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Household>()
+                .HasOne(h => h.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(h => h.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        
+
+        builder.Entity<Household>(entity =>
             {
                 entity.HasKey(h => h.Id);
 
@@ -192,3 +218,7 @@ namespace DormMatePH.Data
         }
     }
 }
+
+
+
+
