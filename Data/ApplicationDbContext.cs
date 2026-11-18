@@ -35,6 +35,10 @@ namespace DormMatePH.Data
         {
             base.OnModelCreating(builder);
 
+            builder.Entity<UtilityBill>()
+                .Property(x => x.TotalAmount)
+                .HasPrecision(18, 2);
+
             builder.Entity<Household>()
                 .HasIndex(h => h.InviteCode)
                 .IsUnique();
