@@ -1,0 +1,124 @@
+﻿
+@model DormMatePH.ViewModels.PresenceTrackerViewModel
+
+@{
+    ViewData["Title"] = "Presence Tracker";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <h2 class="mb-2">Presence Tracker</h2>
+            <p class="text-muted">
+                Record the dates when you will be away from the dorm.
+            </p>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">
+                    @TempData["SuccessMessage"]
+                </div>
+            }
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger"></div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <strong>Record an Absence</strong>
+                </div>
+
+                <div class="card-body">
+                    <form asp-action="Index" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="StartDate" class="form-label"></label>
+                            <input asp-for="StartDate"
+                                   type="date"
+                                   class="form-control" />
+                            <span asp-validation-for="StartDate"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="EndDate" class="form-label"></label>
+                            <input asp-for="EndDate"
+                                   type="date"
+                                   class="form-control" />
+                            <span asp-validation-for="EndDate"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Reason" class="form-label"></label>
+                            <textarea asp-for="Reason"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Example: Going home for the weekend"></textarea>
+                            <span asp-validation-for="Reason"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Save Absence
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <strong>My Absence Records</strong>
+                </div>
+
+                <div class="card-body">
+                    @if (Model.Records.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Start Date</th>
+                                        <th>End Date</th>
+                                        <th>Reason</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var record in Model.Records)
+                                    {
+                                        <tr>
+                                            <td>@record.StartDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@record.EndDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@(string.IsNullOrWhiteSpace(record.Reason)
+                                                ? "Not specified"
+                                                : record.Reason)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            You have not recorded any absences yet.
+                        </p>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+
+
+
+
