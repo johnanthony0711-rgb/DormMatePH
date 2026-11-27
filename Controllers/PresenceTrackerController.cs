@@ -23,6 +23,7 @@ namespace DormMatePH.Controllers
             _userManager = userManager;
         }
 
+        
         [HttpGet]
         public async Task<IActionResult> Index()
         {
@@ -34,20 +35,19 @@ namespace DormMatePH.Controllers
             if (user.HouseholdId == null)
                 return RedirectToAction("Index", "Household");
 
-            var viewModel = new PresenceTrackerViewModel
+            var model = new PresenceTrackerViewModel
             {
-                Records = await _context.PresenceRecords
-                    .Where(p => p.UserId == user.Id)
-                    .OrderByDescending(p => p.StartDate)
-                    .ToListAsync()
+                Records = await GetUserRecordsAsync(user.Id)
             };
 
-            return View(viewModel);
+            return View(model);
         }
 
+        
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(PresenceTrackerViewModel model)
+        public async Task<IActionResult> Index(
+            PresenceTrackerViewModel model)
         {
             var user = await _userManager.GetUserAsync(User);
 
@@ -60,19 +60,15 @@ namespace DormMatePH.Controllers
             var startDate = model.StartDate.Date;
             var endDate = model.EndDate.Date;
 
-            if (startDate > endDate)
-            {
-                ModelState.AddModelError(
-                    nameof(model.EndDate),
-                    "The end date must be on or after the start date.");
-            }
+            ValidateDateRange(startDate, endDate);
 
             if (ModelState.IsValid)
             {
-                bool overlaps = await _context.PresenceRecords.AnyAsync(p =>
-                    p.UserId == user.Id &&
-                    p.StartDate <= endDate &&
-                    p.EndDate >= startDate);
+                bool overlaps = await _context.PresenceRecords
+                    .AnyAsync(p =>
+                        p.UserId == user.Id &&
+                        p.StartDate <= endDate &&
+                        p.EndDate >= startDate);
 
                 if (overlaps)
                 {
@@ -84,11 +80,7 @@ namespace DormMatePH.Controllers
 
             if (!ModelState.IsValid)
             {
-                model.Records = await _context.PresenceRecords
-                    .Where(p => p.UserId == user.Id)
-                    .OrderByDescending(p => p.StartDate)
-                    .ToListAsync();
-
+                model.Records = await GetUserRecordsAsync(user.Id);
                 return View(model);
             }
 
@@ -106,9 +98,152 @@ namespace DormMatePH.Controllers
             _context.PresenceRecords.Add(record);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Your absence period was recorded successfully.";
+            TempData["SuccessMessage"] =
+                "Your absence has been recorded successfully.";
 
             return RedirectToAction(nameof(Index));
         }
+
+        
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            var record = await _context.PresenceRecords
+                .FirstOrDefaultAsync(p =>
+                    p.Id == id &&
+                    p.UserId == user.Id);
+
+            if (record == null)
+                return NotFound();
+
+            var model = new PresenceTrackerViewModel
+            {
+                Id = record.Id,
+                StartDate = record.StartDate,
+                EndDate = record.EndDate,
+                Reason = record.Reason
+            };
+
+            return View(model);
+        }
+
+        
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            PresenceTrackerViewModel model)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            if (id != model.Id)
+                return BadRequest();
+
+            var record = await _context.PresenceRecords
+                .FirstOrDefaultAsync(p =>
+                    p.Id == id &&
+                    p.UserId == user.Id);
+
+            if (record == null)
+                return NotFound();
+
+            var startDate = model.StartDate.Date;
+            var endDate = model.EndDate.Date;
+
+            ValidateDateRange(startDate, endDate);
+
+            if (ModelState.IsValid)
+            {
+                bool overlaps = await _context.PresenceRecords
+                    .AnyAsync(p =>
+                        p.UserId == user.Id &&
+                        p.Id != id &&
+                        p.StartDate <= endDate &&
+                        p.EndDate >= startDate);
+
+                if (overlaps)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "This absence period overlaps with another existing record.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            record.StartDate = startDate;
+            record.EndDate = endDate;
+            record.Reason = string.IsNullOrWhiteSpace(model.Reason)
+                ? null
+                : model.Reason.Trim();
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Your absence record was updated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            var record = await _context.PresenceRecords
+                .FirstOrDefaultAsync(p =>
+                    p.Id == id &&
+                    p.UserId == user.Id);
+
+            if (record == null)
+                return NotFound();
+
+            _context.PresenceRecords.Remove(record);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Your absence record was deleted successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        
+        private void ValidateDateRange(
+            DateTime startDate,
+            DateTime endDate)
+        {
+            if (startDate > endDate)
+            {
+                ModelState.AddModelError(
+                    nameof(PresenceTrackerViewModel.EndDate),
+                    "The end date must be on or after the start date.");
+            }
+        }
+
+        
+        private async Task<List<PresenceRecord>> GetUserRecordsAsync(
+            string userId)
+        {
+            return await _context.PresenceRecords
+                .Where(p => p.UserId == userId)
+                .OrderByDescending(p => p.StartDate)
+                .ToListAsync();
+        }
     }
 }
+
+

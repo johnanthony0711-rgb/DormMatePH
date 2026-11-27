@@ -6,111 +6,187 @@
 }
 
 <div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-9">
 
-            <h2 class="mb-2">Presence Tracker</h2>
-            <p class="text-muted">
-                Record the dates when you will be away from the dorm.
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Presence Tracker</h2>
+            <p class="text-muted mb-0">
+                Record and manage your dorm absence periods.
             </p>
+        </div>
 
-            @if (TempData["SuccessMessage"] != null)
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger"></div>
+
+    <!-- Absence Form -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Record an Absence</h5>
+        </div>
+
+        <div class="card-body">
+            <form asp-controller="PresenceTracker"
+                  asp-action="Index"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="StartDate"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="StartDate"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="StartDate"
+                              class="text-danger">
+                        </span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="EndDate"
+                               class="form-label">
+                        </label>
+
+                        <input asp-for="EndDate"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="EndDate"
+                              class="text-danger">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Reason"
+                           class="form-label">
+                    </label>
+
+                    <textarea asp-for="Reason"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Example: Going home for the weekend">
+                    </textarea>
+
+                    <span asp-validation-for="Reason"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    Save Absence
+                </button>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Absence Records -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">My Absence Records</h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (Model.Records != null && Model.Records.Any())
             {
-                <div class="alert alert-success">
-                    @TempData["SuccessMessage"]
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Reason</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var record in Model.Records)
+                            {
+                                <tr>
+                                    <td>
+                                        @record.StartDate.ToString("MMM dd, yyyy")
+                                    </td>
+
+                                    <td>
+                                        @record.EndDate.ToString("MMM dd, yyyy")
+                                    </td>
+
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(record.Reason)
+                                            ? "Not specified"
+                                            : record.Reason)
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <a asp-controller="PresenceTracker"
+                                               asp-action="Edit"
+                                               asp-route-id="@record.Id"
+                                               class="btn btn-sm btn-warning">
+                                                Edit
+                                            </a>
+
+                                            <form asp-controller="PresenceTracker"
+                                                  asp-action="Delete"
+                                                  asp-route-id="@record.Id"
+                                                  method="post"
+                                                  onsubmit="return confirm('Are you sure you want to delete this absence record?');">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-danger">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <h6>No absence records yet.</h6>
+                    <p class="text-muted mb-0">
+                        Your saved absence periods will appear here.
+                    </p>
                 </div>
             }
 
-            <div asp-validation-summary="ModelOnly"
-                 class="alert alert-danger"></div>
-
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <strong>Record an Absence</strong>
-                </div>
-
-                <div class="card-body">
-                    <form asp-action="Index" method="post">
-                        @Html.AntiForgeryToken()
-
-                        <div class="mb-3">
-                            <label asp-for="StartDate" class="form-label"></label>
-                            <input asp-for="StartDate"
-                                   type="date"
-                                   class="form-control" />
-                            <span asp-validation-for="StartDate"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="EndDate" class="form-label"></label>
-                            <input asp-for="EndDate"
-                                   type="date"
-                                   class="form-control" />
-                            <span asp-validation-for="EndDate"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Reason" class="form-label"></label>
-                            <textarea asp-for="Reason"
-                                      class="form-control"
-                                      rows="3"
-                                      placeholder="Example: Going home for the weekend"></textarea>
-                            <span asp-validation-for="Reason"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">
-                            Save Absence
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <strong>My Absence Records</strong>
-                </div>
-
-                <div class="card-body">
-                    @if (Model.Records.Any())
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-striped align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Start Date</th>
-                                        <th>End Date</th>
-                                        <th>Reason</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var record in Model.Records)
-                                    {
-                                        <tr>
-                                            <td>@record.StartDate.ToString("MMM dd, yyyy")</td>
-                                            <td>@record.EndDate.ToString("MMM dd, yyyy")</td>
-                                            <td>@(string.IsNullOrWhiteSpace(record.Reason)
-                                                ? "Not specified"
-                                                : record.Reason)</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="text-muted mb-0">
-                            You have not recorded any absences yet.
-                        </p>
-                    }
-                </div>
-            </div>
-
         </div>
     </div>
+
 </div>
 
 @section Scripts {
@@ -118,7 +194,6 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 }
-
 
 
 

@@ -1,29 +1,49 @@
 ﻿
-using System.ComponentModel.DataAnnotations;
+using System;
+using System.Collections.Generic;
 using DormMatePH.Models;
 
 namespace DormMatePH.ViewModels
 {
     public class PresenceTrackerViewModel
     {
-        [Required(ErrorMessage = "Please select a start date.")]
-        [DataType(DataType.Date)]
-        [Display(Name = "Away From")]
-        public DateTime StartDate { get; set; } = DateTime.Today;
+        
+        public int Id { get; set; }
 
-        [Required(ErrorMessage = "Please select an end date.")]
-        [DataType(DataType.Date)]
-        [Display(Name = "Away Until")]
-        public DateTime EndDate { get; set; } = DateTime.Today;
+        
+        public DateTime StartDate { get; set; }
 
-        [StringLength(250, ErrorMessage = "The reason cannot exceed 250 characters.")]
-        [Display(Name = "Reason (Optional)")]
+        public DateTime EndDate { get; set; }
+
         public string? Reason { get; set; }
 
-        public List<PresenceRecord> Records { get; set; } = new();
+        
+        public int Year { get; set; }
+
+        public int Month { get; set; }
+
+        public string MonthLabel { get; set; } = string.Empty;
+
+        
+        public List<PresenceRecord> Records { get; set; }
+            = new List<PresenceRecord>();
+
+        
+        public List<List<PresenceCalendarDayViewModel>> CalendarWeeks
+        { get; set; }
+            = new List<List<PresenceCalendarDayViewModel>>();
+    }
+
+    public class PresenceCalendarDayViewModel
+    {
+        public DateTime Date { get; set; }
+
+        public bool IsCurrentMonth { get; set; }
+
+        public bool IsToday { get; set; }
+
+        public bool IsAway { get; set; }
+
+        public string? Reason { get; set; }
     }
 }
-
-
-
-
