@@ -90,31 +90,214 @@
             <!-- Dashboard Summary -->
             <div class="row g-3 mb-4">
 
-                <div class="col-md-6">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-body">
-                            <h6 class="text-muted">
-                                Recent Absence Records
-                            </h6>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Housemates</h6>
+                <h2>@Model.HouseholdMemberCount</h2>
+                <a asp-controller="Household"
+                   asp-action="Index"
+                   class="btn btn-outline-primary btn-sm">
+                    View Household
+                </a>
+            </div>
+        </div>
+    </div>
 
-                            <h2 class="display-5 fw-bold">
-                                @Model.RecentAbsenceCount
-                            </h2>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Utility Bills</h6>
+                <h3>₱@Model.TotalUtilityBillAmount.ToString("N2")</h3>
+                <a asp-controller="Utility"
+                   asp-action="Index"
+                   class="btn btn-outline-primary btn-sm">
+                    View Bills
+                </a>
+            </div>
+        </div>
+    </div>
 
-                            <p class="text-muted">
-                                Your latest recorded absence periods.
-                            </p>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Utility Outstanding</h6>
+                <h3 class="text-danger">
+                    ₱@Model.TotalUtilityOutstanding.ToString("N2")
+                </h3>
+                <a asp-controller="Utility"
+                   asp-action="Index"
+                   class="btn btn-outline-danger btn-sm">
+                    Check Payments
+                </a>
+            </div>
+        </div>
+    </div>
 
-                            <a asp-controller="PresenceTracker"
-                               asp-action="Index"
-                               class="btn btn-primary">
-                                Manage Absences
-                            </a>
-                        </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">My Unsettled IOUs</h6>
+                <h3 class="text-warning">
+                    ₱@Model.MyUnsettledIOUAmount.ToString("N2")
+                </h3>
+                <span class="text-muted">
+                    @Model.UnsettledIOUCount unsettled entries
+                </span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <h5>Utility Bills</h5>
+            </div>
+
+            <div class="card-body">
+                @if (Model.UtilityBills.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Billing Period</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var bill in Model.UtilityBills)
+                                {
+                                    <tr>
+                                        <td>@bill.UtilityType</td>
+                                        <td>
+                                            @bill.BillingStartDate.ToString("MMM dd")
+                                            -
+                                            @bill.BillingEndDate.ToString("MMM dd, yyyy")
+                                        </td>
+                                        <td>₱@bill.TotalAmount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <p class="text-muted">No utility bills have been created.</p>
+                }
 
-                <div class="col-md-6">
+                <a asp-controller="Utility"
+                   asp-action="Index"
+                   class="btn btn-primary">
+                    Manage Utility Bills
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <h5>Chore Summary</h5>
+            </div>
+
+            <div class="card-body">
+                <h4>
+                    <span class="badge bg-warning text-dark">
+                        @Model.PendingChoreCount Pending
+                    </span>
+                </h4>
+
+                <h4>
+                    <span class="badge bg-success">
+                        @Model.CompletedChoreCount Completed
+                    </span>
+                </h4>
+
+                <a asp-controller="Chore"
+                   asp-action="Index"
+                   class="btn btn-primary mt-2">
+                    Open Chore Board
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h5>My Assigned Chores</h5>
+    </div>
+
+    <div class="card-body">
+        @if (Model.MyChoreAssignments.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Chore</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var assignment in Model.MyChoreAssignments)
+                        {
+                            <tr>
+                                <td>@assignment.Chore?.ChoreName</td>
+                                <td>
+                                    @assignment.Chore?.DueDate.ToString("MMM dd, yyyy")
+                                </td>
+                                <td>
+                                    @if (assignment.IsCompleted)
+                                    {
+                                        <span class="badge bg-success">Completed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">No chores are currently assigned to you.</p>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h5>Presence Tracker</h5>
+    </div>
+
+    <div class="card-body">
+        <p>
+            You have @Model.RecentAbsenceCount recent absence records.
+        </p>
+
+        <a asp-controller="PresenceTracker"
+           asp-action="Index"
+           class="btn btn-primary">
+            Manage Presence Tracker
+        </a>
+    </div>
+</div>
+
+                
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <h6 class="text-muted">
@@ -137,9 +320,9 @@
                             </a>
                         </div>
                     </div>
-                </div>
+                
 
-            </div>
+    
 
             <!-- Recent Absence Records -->
             <div class="card shadow-sm">

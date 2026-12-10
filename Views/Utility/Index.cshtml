@@ -1,0 +1,89 @@
+﻿
+@model DormMatePH.ViewModels.UtilityBillViewModel
+
+@{
+    ViewData["Title"] = "Utility Bills";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Utility Bills</h2>
+            <p class="text-muted mb-0">
+                Manage your household electricity, water, and WiFi bills.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary">
+            + Add Utility Bill
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.Bills.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Utility</th>
+                                <th>Total Amount</th>
+                                <th>Billing Period</th>
+                                <th>Date Created</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var bill in Model.Bills)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="fw-semibold">@bill.UtilityType</span>
+                                    </td>
+                                    <td>₱@bill.TotalAmount.ToString("N2")</td>
+                                    <td>
+                                        @bill.BillingStartDate.ToString("MMM dd, yyyy")
+                                        –
+                                        @bill.BillingEndDate.ToString("MMM dd, yyyy")
+                                    </td>
+                                    <td>@bill.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <a asp-action="Details"
+                                           asp-route-id="@bill.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            View Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <h5>No utility bills yet</h5>
+                <p class="text-muted">
+                    Add your household's first electricity, water, or WiFi bill.
+                </p>
+                <a asp-action="Create" class="btn btn-primary">
+                    Create First Bill
+                </a>
+            </div>
+        </div>
+    }
+</div>
+

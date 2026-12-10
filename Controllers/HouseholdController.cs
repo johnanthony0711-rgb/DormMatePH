@@ -1,8 +1,12 @@
-﻿using DormMatePH.Services;
+﻿using DormMatePH.Data;
+using DormMatePH.Models;
+using DormMatePH.Services;
 using DormMatePH.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 namespace DormMatePH.Controllers
 {
@@ -10,14 +14,17 @@ namespace DormMatePH.Controllers
     public class HouseholdController : Controller
     {
         private readonly IHouseholdService _householdService;
-        private readonly UserManager<Models.User> _userManager;
+        private readonly UserManager<User> _userManager;
+        private readonly ApplicationDbContext _context;
 
         public HouseholdController(
             IHouseholdService householdService,
-            UserManager<Models.User> userManager)
+            UserManager<User> userManager,
+            ApplicationDbContext context)
         {
             _householdService = householdService;
             _userManager = userManager;
+            _context = context;
         }
 
         [HttpGet]
@@ -26,9 +33,7 @@ namespace DormMatePH.Controllers
             var user = await _userManager.GetUserAsync(User);
 
             if (user?.HouseholdId != null)
-            {
                 return RedirectToAction(nameof(Index));
-            }
 
             return View();
         }
@@ -39,28 +44,21 @@ namespace DormMatePH.Controllers
             CreateHouseholdViewModel model)
         {
             if (!ModelState.IsValid)
-            {
                 return View(model);
-            }
 
             var userId = _userManager.GetUserId(User);
 
             if (userId == null)
-            {
                 return Challenge();
-            }
 
             try
             {
-                var household =
-                    await _householdService.CreateHouseholdAsync(
-                        model.HouseholdName,
-                        userId);
+                await _householdService.CreateHouseholdAsync(
+                    model.HouseholdName,
+                    userId);
 
                 TempData["SuccessMessage"] =
                     "Household created successfully!";
-
-                TempData["InviteCode"] = household.InviteCode;
 
                 return RedirectToAction(nameof(Index));
             }
@@ -77,9 +75,7 @@ namespace DormMatePH.Controllers
             var user = await _userManager.GetUserAsync(User);
 
             if (user?.HouseholdId != null)
-            {
                 return RedirectToAction(nameof(Index));
-            }
 
             return View();
         }
@@ -90,16 +86,12 @@ namespace DormMatePH.Controllers
             JoinHouseholdViewModel model)
         {
             if (!ModelState.IsValid)
-            {
                 return View(model);
-            }
 
             var userId = _userManager.GetUserId(User);
 
             if (userId == null)
-            {
                 return Challenge();
-            }
 
             try
             {
@@ -112,7 +104,7 @@ namespace DormMatePH.Controllers
                 {
                     ModelState.AddModelError(
                         nameof(model.InviteCode),
-                        "Invalid InviteCode. Please check and try again.");
+                        "Invalid invitation code. Please check and try again.");
 
                     return View(model);
                 }
@@ -135,20 +127,78 @@ namespace DormMatePH.Controllers
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null)
-            {
                 return Challenge();
-            }
 
             if (user.HouseholdId == null)
-            {
                 return RedirectToAction(nameof(Create));
+
+            var household = await _context.Households
+                .Include(h => h.Members)
+                .Include(h => h.CreatedByUser)
+                .FirstOrDefaultAsync(
+                    h => h.Id == user.HouseholdId.Value);
+
+            if (household == null)
+                return NotFound();
+
+            var model = new HouseholdDetailsViewModel
+            {
+                HouseholdId = household.Id,
+                HouseholdName = household.HouseholdName,
+                InviteCode = household.InviteCode,
+                CreatedAt = household.CreatedAt,
+                CreatedByName =
+                    household.CreatedByUser?.FullName ?? "Unknown",
+                IsHouseholdCreator = household.CreatedByUserId == user.Id,
+                Members = household.Members
+                    .OrderBy(m => m.FullName)
+                    .ToList()
+            };
+
+            ViewBag.CurrentUserId = user.Id;
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RegenerateInviteCode()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            if (user.HouseholdId == null)
+                return RedirectToAction(nameof(Create));
+
+            var household = await _context.Households
+                .FirstOrDefaultAsync(
+                    h => h.Id == user.HouseholdId.Value);
+
+            if (household == null)
+                return NotFound();
+
+            // Only the household creator may regenerate the code.
+            if (household.CreatedByUserId != user.Id)
+            {
+                TempData["ErrorMessage"] =
+                    "Only the household creator can regenerate the invitation code.";
+
+                return RedirectToAction(nameof(Index));
             }
 
-            return View();
+            household.InviteCode =
+                Convert.ToHexString(RandomNumberGenerator.GetBytes(5));
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "A new invitation code has been generated.";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
-
-
 
 

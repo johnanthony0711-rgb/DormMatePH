@@ -23,9 +23,8 @@ namespace DormMatePH.Controllers
             _userManager = userManager;
         }
 
-        
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? year, int? month)
         {
             var user = await _userManager.GetUserAsync(User);
 
@@ -35,15 +34,36 @@ namespace DormMatePH.Controllers
             if (user.HouseholdId == null)
                 return RedirectToAction("Index", "Household");
 
+            int selectedYear = year ?? DateTime.Today.Year;
+            int selectedMonth = month ?? DateTime.Today.Month;
+
+            if (selectedYear < 1900 || selectedYear > 9998)
+                selectedYear = DateTime.Today.Year;
+
+            if (selectedMonth < 1 || selectedMonth > 12)
+                selectedMonth = DateTime.Today.Month;
+
+            var records = await GetUserRecordsAsync(user.Id);
+
             var model = new PresenceTrackerViewModel
             {
-                Records = await GetUserRecordsAsync(user.Id)
+                Year = selectedYear,
+                Month = selectedMonth,
+                MonthLabel = new DateTime(
+                    selectedYear, selectedMonth, 1
+                ).ToString("MMMM yyyy"),
+                Records = records
             };
+
+            model.CalendarWeeks = BuildCalendar(
+                selectedYear,
+                selectedMonth,
+                records
+            );
 
             return View(model);
         }
 
-        
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(
@@ -57,13 +77,28 @@ namespace DormMatePH.Controllers
             if (user.HouseholdId == null)
                 return RedirectToAction("Index", "Household");
 
-            var startDate = model.StartDate.Date;
-            var endDate = model.EndDate.Date;
+            if (model.StartDate == DateTime.MinValue ||
+                model.EndDate == DateTime.MinValue)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Please enter both absence dates.");
+            }
 
-            ValidateDateRange(startDate, endDate);
+            if (model.StartDate != DateTime.MinValue &&
+                model.EndDate != DateTime.MinValue)
+            {
+                ValidateDateRange(
+                    model.StartDate.Date,
+                    model.EndDate.Date
+                );
+            }
 
             if (ModelState.IsValid)
             {
+                DateTime startDate = model.StartDate.Date;
+                DateTime endDate = model.EndDate.Date;
+
                 bool overlaps = await _context.PresenceRecords
                     .AnyAsync(p =>
                         p.UserId == user.Id &&
@@ -80,15 +115,33 @@ namespace DormMatePH.Controllers
 
             if (!ModelState.IsValid)
             {
+                model.Year = model.StartDate == DateTime.MinValue
+                    ? DateTime.Today.Year
+                    : model.StartDate.Year;
+
+                model.Month = model.StartDate == DateTime.MinValue
+                    ? DateTime.Today.Month
+                    : model.StartDate.Month;
+
                 model.Records = await GetUserRecordsAsync(user.Id);
+                model.MonthLabel = new DateTime(
+                    model.Year, model.Month, 1
+                ).ToString("MMMM yyyy");
+
+                model.CalendarWeeks = BuildCalendar(
+                    model.Year,
+                    model.Month,
+                    model.Records
+                );
+
                 return View(model);
             }
 
             var record = new PresenceRecord
             {
                 UserId = user.Id,
-                StartDate = startDate,
-                EndDate = endDate,
+                StartDate = model.StartDate.Date,
+                EndDate = model.EndDate.Date,
                 Reason = string.IsNullOrWhiteSpace(model.Reason)
                     ? null
                     : model.Reason.Trim(),
@@ -104,7 +157,6 @@ namespace DormMatePH.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
@@ -132,7 +184,6 @@ namespace DormMatePH.Controllers
             return View(model);
         }
 
-        
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -155,10 +206,20 @@ namespace DormMatePH.Controllers
             if (record == null)
                 return NotFound();
 
-            var startDate = model.StartDate.Date;
-            var endDate = model.EndDate.Date;
-
-            ValidateDateRange(startDate, endDate);
+            if (model.StartDate == DateTime.MinValue ||
+                model.EndDate == DateTime.MinValue)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Please enter both absence dates.");
+            }
+            else
+            {
+                ValidateDateRange(
+                    model.StartDate.Date,
+                    model.EndDate.Date
+                );
+            }
 
             if (ModelState.IsValid)
             {
@@ -166,8 +227,8 @@ namespace DormMatePH.Controllers
                     .AnyAsync(p =>
                         p.UserId == user.Id &&
                         p.Id != id &&
-                        p.StartDate <= endDate &&
-                        p.EndDate >= startDate);
+                        p.StartDate <= model.EndDate.Date &&
+                        p.EndDate >= model.StartDate.Date);
 
                 if (overlaps)
                 {
@@ -180,8 +241,8 @@ namespace DormMatePH.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            record.StartDate = startDate;
-            record.EndDate = endDate;
+            record.StartDate = model.StartDate.Date;
+            record.EndDate = model.EndDate.Date;
             record.Reason = string.IsNullOrWhiteSpace(model.Reason)
                 ? null
                 : model.Reason.Trim();
@@ -194,7 +255,6 @@ namespace DormMatePH.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
@@ -221,7 +281,6 @@ namespace DormMatePH.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        
         private void ValidateDateRange(
             DateTime startDate,
             DateTime endDate)
@@ -234,7 +293,6 @@ namespace DormMatePH.Controllers
             }
         }
 
-        
         private async Task<List<PresenceRecord>> GetUserRecordsAsync(
             string userId)
         {
@@ -242,6 +300,53 @@ namespace DormMatePH.Controllers
                 .Where(p => p.UserId == userId)
                 .OrderByDescending(p => p.StartDate)
                 .ToListAsync();
+        }
+
+        private static List<List<PresenceCalendarDayViewModel>>
+            BuildCalendar(
+                int year,
+                int month,
+                List<PresenceRecord> records)
+        {
+            var firstDay = new DateTime(year, month, 1);
+
+            // Monday-first calendar
+            int offset = ((int)firstDay.DayOfWeek + 6) % 7;
+
+            var calendarStart = firstDay.AddDays(-offset);
+            var weeks =
+                new List<List<PresenceCalendarDayViewModel>>();
+
+            DateTime today = DateTime.Today;
+
+            for (int week = 0; week < 6; week++)
+            {
+                var days =
+                    new List<PresenceCalendarDayViewModel>();
+
+                for (int day = 0; day < 7; day++)
+                {
+                    DateTime currentDate =
+                        calendarStart.AddDays((week * 7) + day);
+
+                    var absence = records.FirstOrDefault(p =>
+                        currentDate.Date >= p.StartDate.Date &&
+                        currentDate.Date <= p.EndDate.Date);
+
+                    days.Add(new PresenceCalendarDayViewModel
+                    {
+                        Date = currentDate,
+                        IsCurrentMonth = currentDate.Month == month,
+                        IsToday = currentDate.Date == today,
+                        IsAway = absence != null,
+                        Reason = absence?.Reason
+                    });
+                }
+
+                weeks.Add(days);
+            }
+
+            return weeks;
         }
     }
 }
