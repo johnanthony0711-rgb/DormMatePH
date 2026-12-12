@@ -16,6 +16,12 @@
 
                     <form asp-action="Login" method="post">
 
+                        @if (TempData["SuccessMessage"] != null)
+                        {
+                            <div class="alert alert-success">
+                                @TempData["SuccessMessage"]
+                            </div>
+                        }
                         <div asp-validation-summary="ModelOnly"
                              class="text-danger mb-3">
                         </div>
@@ -47,6 +53,29 @@
                             <span asp-validation-for="Password"
                                   class="text-danger"></span>
                         </div>
+
+                        
+                        <p class="text-center mt-3">
+                            Didn't receive a confirmation link?
+                            <span class="text-muted">
+                                Email confirmation resend will be added in a future update.
+                            </span>
+                        </p>
+
+                        
+                        <div class="text-end mb-3">
+                            <a asp-action="ForgotPassword">
+                                Forgot Password?
+                            </a>
+                        </div>
+
+                        <div class="mt-2">
+                            <a asp-controller="Account"
+                               asp-action="ResendConfirmation">
+                                Resend Email Confirmation
+                            </a>
+                        </div>
+
 
                         <div class="form-check mb-3">
                             <input asp-for="RememberMe"

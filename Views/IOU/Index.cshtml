@@ -1,0 +1,72 @@
+﻿@model IEnumerable<DormMatePH.Models.IOUEntry>
+
+@{
+    ViewData["Title"] = "IOU Ledger";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Peer IOU & Settlement Ledger</h2>
+        <a asp-action="Create" class="btn btn-primary">+ Record Expense</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No shared expenses have been recorded yet.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Expense</th>
+                        <th>Paid By</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th>Settled</th>
+                        <th>Outstanding</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model)
+                    {
+                        var settled = entry.Splits
+                            .Where(s => s.SettlementStatus == "Settled")
+                            .Sum(s => s.SplitAmount);
+
+                        var outstanding = entry.Splits
+                            .Where(s => s.SettlementStatus != "Settled")
+                            .Sum(s => s.SplitAmount);
+
+                        <tr>
+                            <td>@entry.ExpenseDescription</td>
+                            <td>@(entry.Payer?.FullName ?? "Unknown")</td>
+                            <td>₱@entry.TotalAmountPaid.ToString("N2")</td>
+                            <td>@entry.ExpenseDate.ToString("MMM dd, yyyy")</td>
+                            <td>₱@settled.ToString("N2")</td>
+                            <td>₱@outstanding.ToString("N2")</td>
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@entry.Id"
+                                   class="btn btn-sm btn-info">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

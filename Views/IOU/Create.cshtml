@@ -1,0 +1,94 @@
+﻿namespace DormMatePH.Views.IOU
+{
+    public class Create
+    {
+
+        
+@model DormMatePH.ViewModels.IOUViewModel
+
+@{
+    ViewData["Title"] = "Record Shared Expense";
+}
+
+<div class="container mt-4">
+    <h2>Record Shared Expense</h2>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="ExpenseDescription" class="form-label"></label>
+            <input asp-for="ExpenseDescription" class="form-control" />
+            <span asp-validation-for="ExpenseDescription"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="TotalAmountPaid" class="form-label"></label>
+            <input asp-for="TotalAmountPaid"
+                   type="number"
+                   min="0.01"
+                   step="0.01"
+                   class="form-control" />
+            <span asp-validation-for="TotalAmountPaid"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ExpenseDate" class="form-label"></label>
+            <input asp-for="ExpenseDate" type="date" class="form-control" />
+            <span asp-validation-for="ExpenseDate"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                Members Sharing This Expense
+            </label>
+
+            <p class="text-muted">
+                Select every member who shares the cost.
+                The payer is included in the split if selected.
+            </p>
+
+            @foreach (var member in Model.HouseholdMembers)
+            {
+                <div class="form-check">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="SelectedUserIds"
+                           value="@member.Value"
+                           id="member_@member.Value"
+                           checked="@Model.SelectedUserIds.Contains(member.Value)" />
+
+                    <label class="form-check-label"
+                           for="member_@member.Value">
+                        @member.Text
+                    </label>
+                </div>
+            }
+
+            <span asp-validation-for="SelectedUserIds"
+                  class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Expense
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancel
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+
+    }
+}
