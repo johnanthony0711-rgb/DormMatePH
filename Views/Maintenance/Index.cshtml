@@ -1,0 +1,153 @@
+﻿@model IEnumerable<DormMatePH.ViewModels.MaintenanceReportViewModel>
+
+@{
+    ViewData["Title"] = "Maintenance Reports";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Household Maintenance Reports</h2>
+            <p class="text-muted">
+                Report problems and monitor repair progress.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary">
+            + Add Maintenance Report
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No maintenance reports yet.
+            Click Add Maintenance Report to submit your first issue.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Issue</th>
+                        <th>Location</th>
+                        <th>Reported By</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var report in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@report.Title</strong>
+                                <div class="small text-muted">
+                                    @report.Description
+                                </div>
+                            </td>
+
+                            <td>@report.Location</td>
+                            <td>@report.ReportedByName</td>
+
+                            <td>
+                                @switch (report.Priority)
+                                {
+                                    case DormMatePH.Models.MaintenancePriority.Low:
+                                        <span class="badge bg-success">Low</span>
+                                        break;
+
+                                    case DormMatePH.Models.MaintenancePriority.Medium:
+                                        <span class="badge bg-info text-dark">Medium</span>
+                                        break;
+
+                                    case DormMatePH.Models.MaintenancePriority.High:
+                                        <span class="badge bg-warning text-dark">High</span>
+                                        break;
+
+                                    case DormMatePH.Models.MaintenancePriority.Urgent:
+                                        <span class="badge bg-danger">Urgent</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>
+                                @switch (report.Status)
+                                {
+                                    case DormMatePH.Models.MaintenanceStatus.Open:
+                                        <span class="badge bg-danger">Open</span>
+                                        break;
+
+                                    case DormMatePH.Models.MaintenanceStatus.InProgress:
+                                        <span class="badge bg-warning text-dark">In Progress</span>
+                                        break;
+
+                                    case DormMatePH.Models.MaintenanceStatus.Completed:
+                                        <span class="badge bg-success">Completed</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@report.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
+
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@report.Id"
+                                   class="btn btn-sm btn-info">
+                                    Details
+                                </a>
+
+                                @if (report.ReportedByUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                {
+                                    <a asp-action="Edit"
+                                       asp-route-id="@report.Id"
+                                       class="btn btn-sm btn-warning">
+                                        Edit
+                                    </a>
+
+                                    <form asp-action="Delete"
+                                          asp-route-id="@report.Id"
+                                          method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Delete this maintenance report?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm btn-danger">
+                                            Delete
+                                        </button>
+                                    </form>
+                                }
+
+                                @if (report.Status != DormMatePH.Models.MaintenanceStatus.Completed)
+                                {
+                                    <form asp-action="MarkCompleted"
+                                          asp-route-id="@report.Id"
+                                          method="post"
+                                          class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm btn-success">
+                                            Mark Done
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

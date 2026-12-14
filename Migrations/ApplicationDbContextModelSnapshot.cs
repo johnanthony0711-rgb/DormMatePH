@@ -245,6 +245,56 @@ namespace DormMatePH.Migrations
                     b.ToTable("IOUSplits");
                 });
 
+            modelBuilder.Entity("DormMatePH.Models.MaintenanceReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("HouseholdId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReportedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("ReportedByUserId");
+
+                    b.ToTable("MaintenanceReports");
+                });
+
             modelBuilder.Entity("DormMatePH.Models.PresenceRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -662,6 +712,25 @@ namespace DormMatePH.Migrations
                     b.Navigation("IOUEntry");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DormMatePH.Models.MaintenanceReport", b =>
+                {
+                    b.HasOne("DormMatePH.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DormMatePH.Models.User", "ReportedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Household");
+
+                    b.Navigation("ReportedByUser");
                 });
 
             modelBuilder.Entity("DormMatePH.Models.PresenceRecord", b =>

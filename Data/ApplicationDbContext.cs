@@ -16,6 +16,8 @@ namespace DormMatePH.Data
         public DbSet<Household> Households => Set<Household>();
 
         public DbSet<UtilityBill> UtilityBills => Set<UtilityBill>();
+        public DbSet<MaintenanceReport> MaintenanceReports
+    => Set<MaintenanceReport>();
 
         public DbSet<UtilitySplit> UtilitySplits => Set<UtilitySplit>();
 
@@ -64,9 +66,29 @@ namespace DormMatePH.Data
                 .WithMany()
                 .HasForeignKey(h => h.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
-        
 
-        builder.Entity<Household>(entity =>
+            builder.Entity<MaintenanceReport>(entity =>
+            {
+                entity.HasOne(r => r.Household)
+                    .WithMany()
+                    .HasForeignKey(r => r.HouseholdId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(r => r.ReportedByUser)
+                    .WithMany()
+                    .HasForeignKey(r => r.ReportedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(r => r.Title)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(r => r.Description)
+                    .HasMaxLength(1000)
+                    .IsRequired();
+            });
+
+            builder.Entity<Household>(entity =>
             {
                 entity.HasKey(h => h.Id);
 

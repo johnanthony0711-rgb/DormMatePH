@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿
+using System.Security.Cryptography;
 using DormMatePH.Data;
 using DormMatePH.Models;
 using Microsoft.EntityFrameworkCore;
@@ -25,16 +26,11 @@ namespace DormMatePH.Services
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
-            {
-                throw new InvalidOperationException(
-                    "User account not found.");
-            }
+                throw new InvalidOperationException("User account not found.");
 
             if (user.HouseholdId != null)
-            {
                 throw new InvalidOperationException(
-                    "You already belong to a household.");
-            }
+                    "You already belong to a household. Use Join Household to switch.");
 
             var household = new Household
             {
@@ -44,11 +40,9 @@ namespace DormMatePH.Services
             };
 
             _context.Households.Add(household);
-
             user.Household = household;
 
             await _context.SaveChangesAsync();
-
             await transaction.CommitAsync();
 
             return household;
@@ -58,32 +52,28 @@ namespace DormMatePH.Services
             string inviteCode,
             string userId)
         {
+            if (string.IsNullOrWhiteSpace(inviteCode))
+                return false;
+
+            var normalizedCode = inviteCode
+                .Trim()
+                .Replace(" ", "")
+                .ToUpperInvariant();
+
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
-            {
-                throw new InvalidOperationException(
-                    "User account not found.");
-            }
-
-            if (user.HouseholdId != null)
-            {
-                throw new InvalidOperationException(
-                    "You already belong to a household.");
-            }
-
-            var normalizedCode = inviteCode.Trim().ToUpperInvariant();
+                throw new InvalidOperationException("User account not found.");
 
             var household = await _context.Households
-                .FirstOrDefaultAsync(h =>
-                    h.InviteCode == normalizedCode);
+                .FirstOrDefaultAsync(h => h.InviteCode == normalizedCode);
 
             if (household == null)
-            {
                 return false;
-            }
 
+            // Switch the user's active household.
+            // The old household and its records are not deleted.
             user.HouseholdId = household.Id;
 
             await _context.SaveChangesAsync();
@@ -108,9 +98,7 @@ namespace DormMatePH.Services
                     .AnyAsync(h => h.InviteCode == code);
 
                 if (!exists)
-                {
                     return code;
-                }
             }
 
             throw new InvalidOperationException(
@@ -118,7 +106,3 @@ namespace DormMatePH.Services
         }
     }
 }
-
-
-
-
