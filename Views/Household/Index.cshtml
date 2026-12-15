@@ -128,30 +128,52 @@
         </div>
     </div>
 
+    
     <a asp-controller="Household"
        asp-action="Join"
        class="btn btn-outline-primary">
         Join Another Household
     </a>
 
+    <form asp-controller="Household"
+          asp-action="LeaveHousehold"
+          method="post"
+          class="d-inline"
+          onsubmit="return confirm('Are you sure you want to leave this household? You will need an invitation code to join another household.');">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit"
+                class="btn btn-outline-danger">
+            Leave Household
+        </button>
+    </form>
+
     <a asp-controller="Home"
        asp-action="Index"
        class="btn btn-primary">
         Back to Dashboard
     </a>
+
 </div>
 
 @section Scripts {
     <script>
         function copyInviteCode() {
-            const code = document.getElementById("inviteCode");
+            var input = document.querySelector("#inviteCode");
 
-            code.select();
-            code.setSelectionRange(0, 99999);
+            if (input instanceof HTMLInputElement) {
+                input.focus();
+                input.select();
 
-            navigator.clipboard.writeText(code.value)
-                .then(() => alert("Invitation code copied!"))
-                .catch(() => alert("Please copy the code manually."));
+                try {
+                    document.execCommand("copy");
+                    alert("Invitation code copied!");
+                }
+                catch {
+                    alert("Please copy the invitation code manually.");
+                }
+            }
         }
     </script>
 }

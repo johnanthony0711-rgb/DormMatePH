@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using System.Security.Cryptography;
 
 namespace DormMatePH.Controllers
 {
@@ -16,6 +17,12 @@ namespace DormMatePH.Controllers
         private readonly SignInManager<User> _signInManager;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<AccountController> _logger;
+        private const string OtpEmailKey = "PasswordResetOtpEmail";
+        private const string OtpHashKey = "PasswordResetOtpHash";
+        private const string OtpExpiryKey = "PasswordResetOtpExpiry";
+        private const string OtpAttemptsKey = "PasswordResetOtpAttempts";
+        private const string ResetTokenKey = "PasswordResetIdentityToken";
+        private const string OtpVerifiedKey = "PasswordResetOtpVerified";
 
         public AccountController(
             UserManager<User> userManager,
@@ -141,6 +148,9 @@ namespace DormMatePH.Controllers
 
         // FORGOT PASSWORD
 
+
+        // FORGOT PASSWORD - SEND OTP
+
         [AllowAnonymous]
         [HttpGet]
         public IActionResult ForgotPassword()
@@ -155,62 +165,174 @@ namespace DormMatePH.Controllers
             ForgotPasswordViewModel model)
         {
             if (!ModelState.IsValid)
-            {
                 return View(model);
-            }
 
-            var user = await _userManager.FindByEmailAsync(
-                model.Email.Trim());
+            var email = model.Email.Trim();
 
-            // Return the same response even if the account does not exist.
+            var user = await _userManager.FindByEmailAsync(email);
+
+            // Keep the same response whether an account exists or not.
             if (user != null)
             {
                 try
                 {
-                    var token =
+                    var otp = RandomNumberGenerator
+                        .GetInt32(100000, 1000000)
+                        .ToString();
+
+                    var otpHash = Convert.ToHexString(
+                        SHA256.HashData(
+                            Encoding.UTF8.GetBytes(otp)));
+
+                    var identityToken =
                         await _userManager.GeneratePasswordResetTokenAsync(user);
 
-                    var encodedToken = WebEncoders.Base64UrlEncode(
-                        Encoding.UTF8.GetBytes(token));
+                    HttpContext.Session.SetString(OtpEmailKey, user.Email!);
+                    HttpContext.Session.SetString(OtpHashKey, otpHash);
+                    HttpContext.Session.SetString(
+                        OtpExpiryKey,
+                        DateTimeOffset.UtcNow.AddMinutes(10).ToString("O"));
 
-                    var resetLink = Url.Action(
-                        nameof(ResetPassword),
-                        "Account",
-                        new
-                        {
-                            email = user.Email,
-                            token = encodedToken
-                        },
-                        Request.Scheme);
+                    HttpContext.Session.SetInt32(OtpAttemptsKey, 0);
+                    HttpContext.Session.SetString(ResetTokenKey, identityToken);
+                    HttpContext.Session.Remove(OtpVerifiedKey);
 
-                    if (resetLink != null)
-                    {
-                        await _emailSender.SendEmailAsync(
-                            user.Email!,
-                            "DormMate PH - Password Reset",
-                            $@"
-                                <h2>Password Reset Request</h2>
-                                <p>We received a request to reset your password.</p>
-                                <p>
-                                    <a href='{resetLink}'>
-                                        Reset My Password
-                                    </a>
-                                </p>
-                                <p>If you did not request this, ignore this email.</p>
-                            ");
-                    }
+                    await _emailSender.SendEmailAsync(
+                        user.Email!,
+                        "DormMate PH - Password Reset OTP",
+                        $@"
+                            <div style='font-family:Arial,sans-serif'>
+                                <h2>DormMate PH Password Reset</h2>
+                                <p>Your password reset verification code is:</p>
+                                <h1 style='letter-spacing:6px'>{otp}</h1>
+                                <p>This code expires in <strong>10 minutes</strong>.</p>
+                                <p>You have a maximum of 5 attempts.</p>
+                                <p>If you did not request a password reset, ignore this email.</p>
+                            </div>
+                        ");
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(
-                        ex,
-                        "Failed to send password reset email.");
+                    _logger.LogError(ex, "Failed to send password reset OTP.");
                 }
             }
 
-            return RedirectToAction(
-                nameof(ForgotPasswordConfirmation));
+            return RedirectToAction(nameof(VerifyResetOtp));
         }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult VerifyResetOtp()
+        {
+            return View();
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult VerifyResetOtp(
+            VerifyResetOtpViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var storedEmail =
+                HttpContext.Session.GetString(OtpEmailKey);
+
+            var storedHash =
+                HttpContext.Session.GetString(OtpHashKey);
+
+            var expiryText =
+                HttpContext.Session.GetString(OtpExpiryKey);
+
+            var attempts =
+                HttpContext.Session.GetInt32(OtpAttemptsKey) ?? 0;
+
+            if (storedEmail == null ||
+                storedHash == null ||
+                expiryText == null ||
+                !DateTimeOffset.TryParse(expiryText, out var expiry))
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No valid OTP request was found. Please request a new code.");
+
+                return View(model);
+            }
+
+            if (DateTimeOffset.UtcNow >= expiry)
+            {
+                ClearOtpSession();
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The OTP has expired. Please request a new code.");
+
+                return View(model);
+            }
+
+            if (!string.Equals(
+                    storedEmail,
+                    model.Email.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The email does not match the OTP request.");
+
+                return View(model);
+            }
+
+            if (attempts >= 5)
+            {
+                ClearOtpSession();
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Too many incorrect attempts. Please request a new OTP.");
+
+                return View(model);
+            }
+
+            var enteredHash = Convert.ToHexString(
+                SHA256.HashData(
+                    Encoding.UTF8.GetBytes(model.Code)));
+
+            var storedBytes = Convert.FromHexString(storedHash);
+            var enteredBytes = Convert.FromHexString(enteredHash);
+
+            if (!CryptographicOperations.FixedTimeEquals(
+                    storedBytes,
+                    enteredBytes))
+            {
+                attempts++;
+
+                HttpContext.Session.SetInt32(
+                    OtpAttemptsKey,
+                    attempts);
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    $"Incorrect OTP. Attempts remaining: {5 - attempts}");
+
+                return View(model);
+            }
+
+            HttpContext.Session.SetString(OtpVerifiedKey, "true");
+
+            return RedirectToAction(nameof(ResetPassword));
+        }
+
+        private void ClearOtpSession()
+        {
+            HttpContext.Session.Remove(OtpEmailKey);
+            HttpContext.Session.Remove(OtpHashKey);
+            HttpContext.Session.Remove(OtpExpiryKey);
+            HttpContext.Session.Remove(OtpAttemptsKey);
+            HttpContext.Session.Remove(ResetTokenKey);
+            HttpContext.Session.Remove(OtpVerifiedKey);
+        }
+
 
         [AllowAnonymous]
         [HttpGet]
@@ -221,17 +343,21 @@ namespace DormMatePH.Controllers
 
         // RESET PASSWORD
 
+
+        // RESET PASSWORD - OTP MUST BE VERIFIED FIRST
+
         [AllowAnonymous]
         [HttpGet]
-        public IActionResult ResetPassword(
-            string? email,
-            string? token)
+        public IActionResult ResetPassword()
         {
-            if (string.IsNullOrWhiteSpace(email) ||
-                string.IsNullOrWhiteSpace(token))
-            {
+            if (HttpContext.Session.GetString(OtpVerifiedKey) != "true")
                 return RedirectToAction(nameof(ForgotPassword));
-            }
+
+            var email = HttpContext.Session.GetString(OtpEmailKey);
+            var token = HttpContext.Session.GetString(ResetTokenKey);
+
+            if (email == null || token == null)
+                return RedirectToAction(nameof(ForgotPassword));
 
             return View(new ResetPasswordViewModel
             {
@@ -246,43 +372,41 @@ namespace DormMatePH.Controllers
         public async Task<IActionResult> ResetPassword(
             ResetPasswordViewModel model)
         {
-            if (!ModelState.IsValid)
+            if (HttpContext.Session.GetString(OtpVerifiedKey) != "true")
+                return RedirectToAction(nameof(ForgotPassword));
+
+            var email = HttpContext.Session.GetString(OtpEmailKey);
+            var token = HttpContext.Session.GetString(ResetTokenKey);
+
+            if (email == null || token == null ||
+                !string.Equals(email, model.Email,
+                    StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(token, model.Token, StringComparison.Ordinal))
             {
-                return View(model);
+                ClearOtpSession();
+                return RedirectToAction(nameof(ForgotPassword));
             }
 
-            var user = await _userManager.FindByEmailAsync(
-                model.Email.Trim());
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await _userManager.FindByEmailAsync(email);
 
             if (user == null)
             {
-                return RedirectToAction(
-                    nameof(ResetPasswordConfirmation));
-            }
-
-            string decodedToken;
-
-            try
-            {
-                decodedToken = Encoding.UTF8.GetString(
-                    WebEncoders.Base64UrlDecode(model.Token));
-            }
-            catch
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "The password reset link is invalid or expired.");
-
-                return View(model);
+                ClearOtpSession();
+                return RedirectToAction(nameof(ForgotPassword));
             }
 
             var result = await _userManager.ResetPasswordAsync(
                 user,
-                decodedToken,
+                token,
                 model.Password);
 
             if (result.Succeeded)
             {
+                ClearOtpSession();
+
                 return RedirectToAction(
                     nameof(ResetPasswordConfirmation));
             }
@@ -296,6 +420,7 @@ namespace DormMatePH.Controllers
 
             return View(model);
         }
+
 
         [AllowAnonymous]
         [HttpGet]

@@ -69,14 +69,17 @@ namespace DormMatePH.Controllers
             }
         }
 
+
         [HttpGet]
         public async Task<IActionResult> Join()
         {
             var user = await _userManager.GetUserAsync(User);
 
-            if (user?.HouseholdId != null)
-                return RedirectToAction(nameof(Index));
+            if (user == null)
+                return Challenge();
 
+            // Allow members who already belong to a household
+            // to access the Join Another Household page.
             return View();
         }
 
@@ -198,7 +201,75 @@ namespace DormMatePH.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LeaveHousehold()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            if (user.HouseholdId == null)
+            {
+                TempData["ErrorMessage"] =
+                    "You are not currently a member of any household.";
+
+                return RedirectToAction("Index", "Home");
+            }
+
+            var household = await _context.Households
+                .Include(h => h.Members)
+                .FirstOrDefaultAsync(
+                    h => h.Id == user.HouseholdId.Value);
+
+            if (household == null)
+            {
+                user.HouseholdId = null;
+                user.Household = null;
+
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] =
+                    "You have left your household.";
+
+                return RedirectToAction("Index", "Home");
+            }
+
+            // Find another member who can become the new creator
+            // if the current creator is leaving.
+            var remainingMembers = household.Members
+                .Where(m => m.Id != user.Id)
+                .ToList();
+
+            if (household.CreatedByUserId == user.Id &&
+                remainingMembers.Any())
+            {
+                var newCreator = remainingMembers
+                    .OrderBy(m => m.CreatedAt)
+                    .First();
+
+                household.CreatedByUserId = newCreator.Id;
+            }
+
+            // Remove the current user's household membership.
+            user.HouseholdId = null;
+            user.Household = null;
+
+            // Preserve household data, bills, chores, IOUs,
+            // invite code, and existing records.
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "You have successfully left your household. Your account is still active.";
+
+            return RedirectToAction("Index", "Home");
+        }
+
     }
+
+
 }
-
-
