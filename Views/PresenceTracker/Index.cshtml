@@ -139,6 +139,7 @@
                     <table class="table table-hover align-middle">
                         <thead>
                             <tr>
+                                <th>Housemate</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
                                 <th>Reason</th>
@@ -148,28 +149,47 @@
                         <tbody>
                             @foreach (var record in Model.Records)
                             {
-                                <tr>
-                                    <td>@record.StartDate.ToString("MMM dd, yyyy")</td>
-                                    <td>@record.EndDate.ToString("MMM dd, yyyy")</td>
-                                    <td>@(string.IsNullOrWhiteSpace(record.Reason) ? "Not specified" : record.Reason)</td>
-                                    <td>
-                                        <div class="d-flex gap-2">
-                                            <a asp-action="Edit"
-                                               asp-route-id="@record.Id"
-                                               class="btn btn-sm btn-warning">Edit</a>
+                               <tr>
+    <td>@record.User?.FullName</td>
 
-                                            <form asp-action="Delete"
-                                                  asp-route-id="@record.Id"
-                                                  method="post"
-                                                  onsubmit="return confirm('Delete this absence record?');">
-                                                @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-sm btn-danger">
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
+    <td>@record.StartDate.ToString("MMM dd, yyyy")</td>
+
+    <td>@record.EndDate.ToString("MMM dd, yyyy")</td>
+
+    <td>
+        @(string.IsNullOrWhiteSpace(record.Reason)
+            ? "Not specified"
+            : record.Reason)
+    </td>
+
+    <td>
+        @if (record.UserId == Model.CurrentUserId)
+        {
+            <div class="d-flex gap-2">
+                <a asp-action="Edit"
+                   asp-route-id="@record.Id"
+                   class="btn btn-sm btn-warning">
+                    Edit
+                </a>
+
+                <form asp-action="Delete"
+                      asp-route-id="@record.Id"
+                      method="post"
+                      onsubmit="return confirm('Delete this absence record?');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="btn btn-sm btn-danger">
+                        Delete
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <span class="text-muted">Housemate record</span>
+        }
+    </td>
+</tr>
                             }
                         </tbody>
                     </table>
