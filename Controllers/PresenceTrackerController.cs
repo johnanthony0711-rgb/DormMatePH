@@ -43,8 +43,9 @@ namespace DormMatePH.Controllers
             if (selectedMonth < 1 || selectedMonth > 12)
                 selectedMonth = DateTime.Today.Month;
 
-            var records = await GetUserRecordsAsync(user.Id);
-
+            var records = await GetHouseholdRecordsAsync(
+                    user.HouseholdId.Value);
+    
             var model = new PresenceTrackerViewModel
             {
                 Year = selectedYear,
@@ -123,7 +124,8 @@ namespace DormMatePH.Controllers
                     ? DateTime.Today.Month
                     : model.StartDate.Month;
 
-                model.Records = await GetUserRecordsAsync(user.Id);
+               model.Records = await GetHouseholdRecordsAsync(
+                    user.HouseholdId.Value);
                 model.MonthLabel = new DateTime(
                     model.Year, model.Month, 1
                 ).ToString("MMMM yyyy");
@@ -293,15 +295,17 @@ namespace DormMatePH.Controllers
             }
         }
 
-        private async Task<List<PresenceRecord>> GetUserRecordsAsync(
-            string userId)
-        {
-            return await _context.PresenceRecords
-                .Where(p => p.UserId == userId)
-                .OrderByDescending(p => p.StartDate)
-                .ToListAsync();
-        }
-
+        private async Task<List<PresenceRecord>> GetHouseholdRecordsAsync(
+    int householdId)
+            {
+         return await _context.PresenceRecords
+            .Where(p => p.User != null &&
+                    p.User.HouseholdId == householdId)
+            .Include(p => p.User)
+            .OrderByDescending(p => p.StartDate)
+            .ToListAsync();
+             }
+             
         private static List<List<PresenceCalendarDayViewModel>>
             BuildCalendar(
                 int year,
