@@ -1,4 +1,14 @@
 ﻿
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isAuthPage = string.Equals(controller, "Account", StringComparison.OrdinalIgnoreCase) &&
+                     new[] { "Login", "Register" }.Contains(action, StringComparer.OrdinalIgnoreCase);
+    var isPublicDashboard = string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase) &&
+                            User.Identity?.IsAuthenticated != true;
+    var useTopNavigation = isAuthPage || isPublicDashboard;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,20 +28,20 @@
           href="~/DormMatePH.styles.css"
           asp-append-version="true" />
     <style>
-    html {
-    background: linear-gradient(160deg, #89c6ba 0%, #91bad5 55%, #d9ad69 100%) fixed !important;
-    }
-    body, main {
-    background: transparent !important;
-    }
-</style>
+        html {
+            background: linear-gradient(145deg, #6ea991 0%, #78b49a 52%, #b4bb82 100%) fixed !important;
+        }
+
+        body, main {
+            background: transparent !important;
+        }
+    </style>
 </head>
 
 <body>
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
-            <div class="container">
-
+    <header class="app-sidebar @(useTopNavigation ? "app-sidebar-top-nav" : string.Empty)">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="sidebar-inner">
                 <a class="navbar-brand fw-bold"
                    asp-controller="Home"
                    asp-action="Index">
@@ -45,19 +55,17 @@
                         aria-controls="mainNavbar"
                         aria-expanded="false"
                         aria-label="Toggle navigation">
-
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="collapse navbar-collapse"
+                <div class="collapse navbar-collapse sidebar-collapse"
                      id="mainNavbar">
-
-                    <ul class="navbar-nav me-auto">
-
+                    <ul class="navbar-nav sidebar-links">
                         <li class="nav-item">
-                            <a class="nav-link"
+                            <a class="nav-link @(string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                asp-controller="Home"
-                               asp-action="Index">
+                               asp-action="Index"
+                               aria-current="@(string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                 Dashboard
                             </a>
                         </li>
@@ -65,112 +73,96 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(string.Equals(controller, "Household", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                    asp-controller="Household"
-                                   asp-action="Index">
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "Household", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                     My Household
                                 </a>
                             </li>
-
                             <li class="nav-item">
-                                <a class="nav-link text-dark"
+                                <a class="nav-link @(string.Equals(controller, "Chore", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                    asp-controller="Chore"
-                                   asp-action="Index">
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "Chore", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                     Chore Board
                                 </a>
                             </li>
-
                             <li class="nav-item">
-                                <a class="nav-link text-dark"
+                                <a class="nav-link @(string.Equals(controller, "IOU", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                    asp-controller="IOU"
-                                   asp-action="Index">
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "IOU", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                     IOU Ledger
                                 </a>
                             </li>
-
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(string.Equals(controller, "PresenceTracker", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                    asp-controller="PresenceTracker"
-                                   asp-action="Index">
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "PresenceTracker", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                     Presence Tracker
                                 </a>
                             </li>
-                            
-                           <li class="nav-item">
-                             <a class="nav-link"
-                             asp-controller="Utility"
-                             asp-action="Index">
-                             Utility Bills
-                             </a>
-                           </li>
-
                             <li class="nav-item">
-                                <a class="nav-link"
+                                <a class="nav-link @(string.Equals(controller, "Utility", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
+                                   asp-controller="Utility"
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "Utility", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
+                                    Utility Bills
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(string.Equals(controller, "Maintenance", StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty)"
                                    asp-controller="Maintenance"
-                                   asp-action="Index">
+                                   asp-action="Index"
+                                   aria-current="@(string.Equals(controller, "Maintenance", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
                                     Maintenance Reports
                                 </a>
                             </li>
-
                         }
-
                     </ul>
 
-                    <ul class="navbar-nav align-items-lg-center">
-
+                    <div class="sidebar-account">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <span class="navbar-text me-lg-3">
-                                    Hello, @User.Identity.Name
-                                </span>
-                            </li>
-
-                            <li class="nav-item">
-                                <form asp-controller="Account"
-                                      asp-action="Logout"
-                                      method="post">
-
-                                    @Html.AntiForgeryToken()
-
-                                    <button type="submit"
-                                            class="btn btn-outline-danger btn-sm">
-                                        Logout
-                                    </button>
-                                </form>
-                            </li>
+                            <span class="navbar-text d-block mb-2">
+                                Hello, @User.Identity.Name
+                            </span>
+                            <form asp-controller="Account"
+                                  asp-action="Logout"
+                                  method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm w-100">
+                                    Logout
+                                </button>
+                            </form>
                         }
                         else
                         {
-                            <li class="nav-item">
-                                <a class="nav-link"
-                                   asp-controller="Account"
-                                   asp-action="Login">
-                                    Login
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="btn btn-primary btn-sm"
-                                   asp-controller="Account"
-                                   asp-action="Register">
-                                    Register
-                                </a>
-                            </li>
+                            <a class="nav-link"
+                               asp-controller="Account"
+                               asp-action="Login">
+                                Login
+                            </a>
+                            <a class="btn btn-primary btn-sm w-100 mt-2"
+                               asp-controller="Account"
+                               asp-action="Register">
+                                Register
+                            </a>
                         }
-
-                    </ul>
-
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
 
-    <main role="main" class="pb-4">
+    <main role="main" class="app-main pb-4">
         @RenderBody()
     </main>
 
-    <footer class="border-top text-muted py-3 mt-4">
+    <footer class="app-footer border-top text-muted py-3 mt-4">
         <div class="container text-center">
             &copy; 2026 - DormMate PH
         </div>

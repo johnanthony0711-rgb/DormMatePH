@@ -27,9 +27,10 @@
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            No maintenance reports yet.
-            Click Add Maintenance Report to submit your first issue.
+        <div class="empty-state">
+            <h3>No maintenance reports yet</h3>
+            <p>Report a repair or issue so your household can track its progress.</p>
+            <a asp-action="Create" class="btn btn-primary">Report an Issue</a>
         </div>
     }
     else

@@ -19,8 +19,10 @@
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            No shared expenses have been recorded yet.
+        <div class="empty-state">
+            <h3>No shared expenses yet</h3>
+            <p>Record an expense to split the cost with your household.</p>
+            <a asp-action="Create" class="btn btn-primary">Record First Expense</a>
         </div>
     }
     else

@@ -46,7 +46,7 @@
         </div>
 
         <div class="card-body">
-            <div class="d-grid mb-2" style="grid-template-columns: repeat(7, minmax(0, 1fr));">
+            <div class="d-grid presence-weekdays mb-2">
                 @foreach (var weekday in weekdays)
                 {
                     <div class="text-center fw-bold small py-2">@weekday</div>
@@ -55,11 +55,10 @@
 
             @foreach (var week in Model.CalendarWeeks)
             {
-                <div class="d-grid" style="grid-template-columns: repeat(7, minmax(0, 1fr));">
+                <div class="d-grid presence-week">
                     @foreach (var day in week)
                     {
-                        <div class="border p-1 p-md-2"
-                             style="min-height:85px; background-color:@(day.IsAway ? "#f8d7da" : day.IsCurrentMonth ? "#ffffff" : "#f4f4f4");"
+                        <div class="presence-day @(day.IsAway ? "is-away" : string.Empty) @(!day.IsCurrentMonth ? "outside-month" : string.Empty) @(day.IsToday ? "is-today" : string.Empty)"
                              title="@(day.IsAway ? "Away: " + (day.Reason ?? "No reason specified") : day.Date.ToString("MMMM dd, yyyy"))">
 
                             <div class="d-flex justify-content-between">
@@ -94,7 +93,7 @@
     </div>
 
     <!-- Add Absence -->
-    <div class="card shadow-sm mb-4">
+    <div id="record-absence" class="card shadow-sm mb-4">
         <div class="card-header bg-white py-3">
             <h5 class="mb-0">Record an Absence</h5>
         </div>
@@ -178,9 +177,10 @@
             }
             else
             {
-                <p class="text-muted text-center py-3 mb-0">
-                    You have not recorded any absences yet.
-                </p>
+                <div class="empty-state">
+                    <p>You have not recorded any absences yet.</p>
+                    <a href="#record-absence" class="btn btn-outline-primary btn-sm">Record an Absence</a>
+                </div>
             }
         </div>
     </div>

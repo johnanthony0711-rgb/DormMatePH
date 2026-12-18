@@ -19,8 +19,10 @@
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            No chores have been created yet.
+        <div class="empty-state">
+            <h3>No chores yet</h3>
+            <p>Create a chore and assign it to a housemate to get started.</p>
+            <a asp-action="Create" class="btn btn-primary">Create First Chore</a>
         </div>
     }
     else
