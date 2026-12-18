@@ -14,7 +14,7 @@ namespace DormMatePH.ViewModels
         public DateTime EndDate { get; set; }
         public string? Reason { get; set; }
 
-        
+        public string CurrentUserId { get; set; } = string.Empty;
         public int Year { get; set; }
         public int Month { get; set; }
         public string MonthLabel { get; set; } = string.Empty;
