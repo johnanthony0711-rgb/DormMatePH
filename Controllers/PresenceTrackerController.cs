@@ -53,7 +53,8 @@ namespace DormMatePH.Controllers
                 MonthLabel = new DateTime(
                     selectedYear, selectedMonth, 1
                 ).ToString("MMMM yyyy"),
-                Records = records
+                Records = records,
+                CurrentUserId = user.Id,
             };
 
             model.CalendarWeeks = BuildCalendar(
@@ -126,6 +127,7 @@ namespace DormMatePH.Controllers
 
                model.Records = await GetHouseholdRecordsAsync(
                     user.HouseholdId.Value);
+                    model.CurrentUserId = user.Id;
                 model.MonthLabel = new DateTime(
                     model.Year, model.Month, 1
                 ).ToString("MMMM yyyy");
