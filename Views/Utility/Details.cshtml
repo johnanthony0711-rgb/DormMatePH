@@ -1,0 +1,329 @@
+﻿
+@model DormMatePH.Models.UtilityBill
+
+@{
+    ViewData["Title"] = "Utility Bill Details";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">@Model.UtilityType Bill</h2>
+            <p class="text-muted mb-0">Utility bill details</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Utility Bills
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Bill Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">Utility Type</small>
+                    <h5>@Model.UtilityType</h5>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">Total Amount</small>
+                    <h4 class="text-primary">
+                        ₱@Model.TotalAmount.ToString("N2")
+                    </h4>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">Billing Start Date</small>
+                    <p class="fw-semibold">
+                        @Model.BillingStartDate.ToString("MMMM dd, yyyy")
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">Billing End Date</small>
+                    <p class="fw-semibold">
+                        @Model.BillingEndDate.ToString("MMMM dd, yyyy")
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <small class="text-muted">Date Created</small>
+                    <p>
+                        @Model.CreatedAt.ToLocalTime().ToString("MMMM dd, yyyy")
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+
+        <h5>Pro-Rata Calculator</h5>
+
+        <p class="text-muted">
+            Calculate each household member's utility share
+            based on days present during this billing period.
+        </p>
+
+        <form asp-action="CalculateSplits"
+              asp-route-id="@Model.Id"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit"
+                    class="btn btn-success"
+                    onclick="return confirm('Calculate utility shares for all household members?');">
+                Calculate Utility Shares
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Housemate Shares</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.UtilitySplits.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Housemate</th>
+                                <th>Days Present</th>
+                                <th>Individual Share</th>
+                                <th>Payment Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var split in Model.UtilitySplits)
+                            {
+                                <tr>
+                                    <td>@(split.User?.FullName ?? "Unknown")</td>
+                                    <td>@split.DaysPresent / @split.TotalBillingDays</td>
+                                    <td>₱@split.ComputedShare.ToString("N2")</td>
+                                    <td>
+                                        @if (split.IsPaid)
+                                        {
+                                            <span class="badge bg-success">Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">
+                    Individual shares have not been generated yet.
+                    They will be available after Day 12.
+                </p>
+            }
+        </div>
+    </div>
+</div>
+
+@using System.Linq
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Utility Payment Tracking</h5>
+    </div>
+
+    <div class="card-body">
+
+        @{
+            var splits = Model.UtilitySplits.ToList();
+
+            var totalCollected = splits
+                .Where(s => s.IsPaid)
+                .Sum(s => s.ComputedShare);
+
+            var outstandingBalance = splits
+                .Where(s => !s.IsPaid)
+                .Sum(s => s.ComputedShare);
+        }
+
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <h6>Total Bill</h6>
+                        <h4>₱@Model.TotalAmount.ToString("N2")</h4>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <h6>Total Collected</h6>
+                        <h4 class="text-success">
+                            ₱@totalCollected.ToString("N2")
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <h6>Outstanding Balance</h6>
+                        <h4 class="text-danger">
+                            ₱@outstandingBalance.ToString("N2")
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (splits.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Housemate</th>
+                            <th>Days Present</th>
+                            <th>Share</th>
+                            <th>Payment Status</th>
+                            <th>Payment Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var split in splits)
+                        {
+                            <tr>
+                                <td>
+                                    @(split.User?.FullName ?? "Unknown User")
+                                </td>
+
+                                <td>
+                                    @split.DaysPresent / @split.TotalBillingDays
+                                </td>
+
+                                <td>
+                                    ₱@split.ComputedShare.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @if (split.IsPaid)
+                                    {
+                                        <span class="badge bg-success">
+                                            Paid
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            Pending
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (split.PaidAt.HasValue)
+                                    {
+                                        @split.PaidAt.Value.ToString("MMM dd, yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not yet paid</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (split.UserId == ViewBag.CurrentUserId)
+                                    {
+                                        @if (!split.IsPaid)
+                                        {
+                                            <form asp-action="MarkAsPaid"
+                                                  asp-route-id="@split.Id"
+                                                  method="post">
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success">
+                                                    Mark as Paid
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="MarkAsPending"
+                                                  asp-route-id="@split.Id"
+                                                  method="post">
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                    Mark as Pending
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            Your housemate's payment
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                No utility shares have been calculated yet.
+                Please use the Pro-Rata Calculator first.
+            </div>
+        }
+    </div>
+</div>
+
+
+

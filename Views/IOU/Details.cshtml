@@ -1,0 +1,129 @@
+﻿@model DormMatePH.Models.IOUEntry
+
+@{
+    ViewData["Title"] = "Expense Details";
+
+    var settledTotal = Model.Splits
+        .Where(s => s.SettlementStatus == "Settled")
+        .Sum(s => s.SplitAmount);
+
+    var outstandingTotal = Model.Splits
+        .Where(s => s.SettlementStatus != "Settled")
+        .Sum(s => s.SplitAmount);
+}
+
+<div class="container mt-4">
+    <h2>Expense Details</h2>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h4>@Model.ExpenseDescription</h4>
+
+            <p>
+                <strong>Paid By:</strong>
+                @(Model.Payer?.FullName ?? "Unknown")
+            </p>
+
+            <p>
+                <strong>Total Amount:</strong>
+                ₱@Model.TotalAmountPaid.ToString("N2")
+            </p>
+
+            <p>
+                <strong>Expense Date:</strong>
+                @Model.ExpenseDate.ToString("MMM dd, yyyy")
+            </p>
+
+            <p>
+                <strong>Total Settled:</strong>
+                ₱@settledTotal.ToString("N2")
+            </p>
+
+            <p>
+                <strong>Outstanding:</strong>
+                ₱@outstandingTotal.ToString("N2")
+            </p>
+        </div>
+    </div>
+
+    <h4>Member Shares</h4>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Member</th>
+                    <th>Share</th>
+                    <th>Status</th>
+                    <th>Settlement Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var split in Model.Splits)
+                {
+                    <tr>
+                        <td>@(split.User?.FullName ?? "Unknown")</td>
+                        <td>₱@split.SplitAmount.ToString("N2")</td>
+                        <td>
+                            @if (split.SettlementStatus == "Settled")
+                            {
+                                <span class="badge bg-success">Settled</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Unsettled</span>
+                            }
+                        </td>
+                        <td>
+                            @if (split.SettledAt.HasValue)
+                            {
+                                @(split.SettledAt.Value.ToLocalTime()
+                                .ToString("MMM dd, yyyy hh:mm tt"))
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not settled</span>
+                            }
+                        </td>
+                        <td>
+                            @if (split.UserId == User.FindFirst(
+                                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                            {
+                                <form asp-action="ToggleSettlement"
+                                      method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="splitId"
+                                           value="@split.Id" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm @(split.SettlementStatus == "Settled" ? "btn-warning" : "btn-success")">
+                                        @(split.SettlementStatus == "Settled"
+                                            ? "Mark Unsettled"
+                                            : "Mark Settled")
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Back to Ledger
+    </a>
+</div>
+
+
+

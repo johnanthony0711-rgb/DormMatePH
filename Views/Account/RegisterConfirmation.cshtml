@@ -1,0 +1,50 @@
+﻿@{
+    ViewData["Title"] = "Confirm Your Email";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-body p-4 text-center">
+
+                    <h2>Registration Successful!</h2>
+ 
+                    @if (TempData["RegisterMessage"] != null)
+                    {
+                        <div class="alert alert-info mt-3">
+                            @TempData["RegisterMessage"]
+                        </div>
+                    }
+
+                    <p class="mt-3">
+                        Your DormMate PH account has been created.
+                        Please confirm your email address before
+                        logging in.
+                    </p>
+
+                    @if (TempData["DevelopmentConfirmationLink"] != null)
+                    {
+                        <div class="alert alert-warning mt-3">
+                            <strong>Development Testing Only</strong>
+
+                            <p class="mt-2">
+                                Click this link to confirm your email:
+                            </p>
+
+                            <a href="@TempData["DevelopmentConfirmationLink"]">
+                                Confirm My Email
+                            </a>
+                        </div>
+                    }
+
+                    <a asp-action="Login"
+                       class="btn btn-primary mt-3">
+                        Go to Login
+                    </a>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

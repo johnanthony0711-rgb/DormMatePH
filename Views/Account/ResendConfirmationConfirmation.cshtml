@@ -1,0 +1,39 @@
+﻿@{
+    ViewData["Title"] = "Confirmation Request";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="alert alert-info">
+                <h3>Confirmation Request Submitted</h3>
+
+                <p>
+                    If the account exists and still requires confirmation,
+                    a new confirmation link has been generated.
+                    Check your email if email delivery is configured.
+                </p>
+
+                @if (TempData["DevelopmentConfirmationLink"] != null)
+                {
+                    <div class="alert alert-warning mt-3">
+                        <strong>Development Testing Link</strong>
+                        <p>
+                            Email delivery is not configured yet.
+                            Use this link to test confirmation locally.
+                        </p>
+
+                        <a href="@TempData["DevelopmentConfirmationLink"]">
+                            Confirm Email
+                        </a>
+                    </div>
+                }
+
+                <a asp-action="Login"
+                   class="btn btn-primary mt-3">
+                    Return to Login
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
