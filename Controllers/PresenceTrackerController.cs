@@ -44,6 +44,11 @@ namespace DormMatePH.Controllers
                 selectedMonth = DateTime.Today.Month;
 
             var records = await GetUserRecordsAsync(user.Id);
+            var householdCalendarRecords =
+                await GetHouseholdCalendarRecordsAsync(
+                    user.HouseholdId.Value,
+                    selectedYear,
+                    selectedMonth);
 
             var model = new PresenceTrackerViewModel
             {
@@ -58,7 +63,7 @@ namespace DormMatePH.Controllers
             model.CalendarWeeks = BuildCalendar(
                 selectedYear,
                 selectedMonth,
-                records
+                householdCalendarRecords
             );
 
             return View(model);
@@ -127,11 +132,16 @@ namespace DormMatePH.Controllers
                 model.MonthLabel = new DateTime(
                     model.Year, model.Month, 1
                 ).ToString("MMMM yyyy");
+                var householdCalendarRecords =
+                    await GetHouseholdCalendarRecordsAsync(
+                        user.HouseholdId.Value,
+                        model.Year,
+                        model.Month);
 
                 model.CalendarWeeks = BuildCalendar(
                     model.Year,
                     model.Month,
-                    model.Records
+                    householdCalendarRecords
                 );
 
                 return View(model);
@@ -302,6 +312,27 @@ namespace DormMatePH.Controllers
                 .ToListAsync();
         }
 
+        private async Task<List<PresenceRecord>>
+            GetHouseholdCalendarRecordsAsync(
+                int householdId,
+                int year,
+                int month)
+        {
+            var firstDay = new DateTime(year, month, 1);
+            int offset = ((int)firstDay.DayOfWeek + 6) % 7;
+            var calendarStart = firstDay.AddDays(-offset);
+            var calendarEnd = calendarStart.AddDays(41);
+
+            return await _context.PresenceRecords
+                .Where(record =>
+                    record.User != null &&
+                    record.User.HouseholdId == householdId &&
+                    record.StartDate <= calendarEnd &&
+                    record.EndDate >= calendarStart)
+                .Include(record => record.User)
+                .ToListAsync();
+        }
+
         private static List<List<PresenceCalendarDayViewModel>>
             BuildCalendar(
                 int year,
@@ -329,17 +360,23 @@ namespace DormMatePH.Controllers
                     DateTime currentDate =
                         calendarStart.AddDays((week * 7) + day);
 
-                    var absence = records.FirstOrDefault(p =>
-                        currentDate.Date >= p.StartDate.Date &&
-                        currentDate.Date <= p.EndDate.Date);
+                    var awayMemberNames = records
+                        .Where(record =>
+                            currentDate.Date >= record.StartDate.Date &&
+                            currentDate.Date <= record.EndDate.Date)
+                        .Select(record => record.User?.FullName)
+                        .Where(name => !string.IsNullOrWhiteSpace(name))
+                        .Select(name => name!)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(name => name)
+                        .ToList();
 
                     days.Add(new PresenceCalendarDayViewModel
                     {
                         Date = currentDate,
                         IsCurrentMonth = currentDate.Month == month,
                         IsToday = currentDate.Date == today,
-                        IsAway = absence != null,
-                        Reason = absence?.Reason
+                        AwayMemberNames = awayMemberNames
                     });
                 }
 

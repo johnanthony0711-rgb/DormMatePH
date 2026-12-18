@@ -32,8 +32,8 @@ namespace DormMatePH.ViewModels
         public DateTime Date { get; set; }
         public bool IsCurrentMonth { get; set; }
         public bool IsToday { get; set; }
-        public bool IsAway { get; set; }
-        public string? Reason { get; set; }
+        public List<string> AwayMemberNames { get; set; } = new();
+        public bool IsAway => AwayMemberNames.Count > 0;
     }
 }
 
