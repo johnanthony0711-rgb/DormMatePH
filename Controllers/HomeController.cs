@@ -55,11 +55,12 @@ namespace DormMatePH.Controllers
                 .CountAsync(u => u.HouseholdId == householdId);
 
             // Presence Tracker records for current user
-            model.RecentAbsences = await _context.PresenceRecords
-                .Where(p => p.UserId == user.Id)
-                .OrderByDescending(p => p.StartDate)
-                .Take(5)
-                .ToListAsync();
+           model.RecentAbsences = await _context.PresenceRecords
+                .Where(p => p.User != null &&
+                p.User.HouseholdId == householdId)
+               .OrderByDescending(p => p.StartDate)
+               .Take(5)
+               .ToListAsync();
 
             model.RecentAbsenceCount = model.RecentAbsences.Count;
 
