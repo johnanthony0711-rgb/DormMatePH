@@ -1,6 +1,7 @@
 ﻿
 using DormMatePH.Data;
 using DormMatePH.Models;
+using DormMatePH.Services;
 using DormMatePH.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -223,37 +224,15 @@ namespace DormMatePH.Controllers
                     p.EndDate.Date >= startDate)
                 .ToListAsync();
 
-            var memberDays = new List<(User Member, int DaysPresent)>();
-
-            foreach (var member in members)
-            {
-                int daysAbsent = 0;
-
-                var memberAbsences = absenceRecords
-                    .Where(p => p.UserId == member.Id);
-
-                foreach (var absence in memberAbsences)
-                {
-                    var absenceStart = absence.StartDate.Date < startDate
-                        ? startDate
-                        : absence.StartDate.Date;
-
-                    var absenceEnd = absence.EndDate.Date > endDate
-                        ? endDate
-                        : absence.EndDate.Date;
-
-                    if (absenceEnd >= absenceStart)
-                    {
-                        daysAbsent += (absenceEnd - absenceStart).Days + 1;
-                    }
-                }
-
-                int daysPresent = billingDays - daysAbsent;
-
-                daysPresent = Math.Max(0, daysPresent);
-
-                memberDays.Add((member, daysPresent));
-            }
+            var memberDays = members
+                .Select(member => (
+                    Member: member,
+                    DaysPresent: UtilityShareCalculator.CountDaysPresent(
+                        startDate,
+                        endDate,
+                        absenceRecords.Where(record =>
+                            record.UserId == member.Id))))
+                .ToList();
 
             int totalHousemateDays = memberDays.Sum(m => m.DaysPresent);
 
@@ -268,43 +247,15 @@ namespace DormMatePH.Controllers
             // Replace any previous unpaid calculated shares.
             _context.UtilitySplits.RemoveRange(bill.UtilitySplits);
 
-            decimal remainingAmount = bill.TotalAmount;
+            var splits = UtilityShareCalculator.CalculateShares(
+                bill.Id,
+                bill.TotalAmount,
+                billingDays,
+                memberDays.Select(member => (
+                    member.Member.Id,
+                    member.DaysPresent)).ToList());
 
-            for (int i = 0; i < memberDays.Count; i++)
-            {
-                var member = memberDays[i];
-
-                decimal share;
-
-                if (i == memberDays.Count - 1)
-                {
-                    // Assign the remaining amount to eliminate rounding differences.
-                    share = remainingAmount;
-                }
-                else
-                {
-                    share = Math.Round(
-                        bill.TotalAmount * member.DaysPresent /
-                        totalHousemateDays,
-                        2,
-                        MidpointRounding.AwayFromZero);
-
-                    remainingAmount -= share;
-                }
-
-                var split = new UtilitySplit
-                {
-                    UtilityBillId = bill.Id,
-                    UserId = member.Member.Id,
-                    DaysPresent = member.DaysPresent,
-                    TotalBillingDays = billingDays,
-                    ComputedShare = share,
-                    IsPaid = false,
-                    PaidAt = null
-                };
-
-                _context.UtilitySplits.Add(split);
-            }
+            _context.UtilitySplits.AddRange(splits);
 
             await _context.SaveChangesAsync();
 

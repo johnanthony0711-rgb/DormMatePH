@@ -42,10 +42,11 @@
     <header class="app-sidebar @(useTopNavigation ? "app-sidebar-top-nav" : string.Empty)">
         <nav class="navbar navbar-expand-lg navbar-light">
             <div class="sidebar-inner">
-                <a class="navbar-brand fw-bold"
-                   asp-controller="Home"
-                   asp-action="Index">
-                    DormMate PH
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2"
+                 asp-controller="Home"
+                 asp-action="Index">
+                <img src="~/images/Logo.png"   alt="DormMate PH logo" width="40" height="40" />
+                <span>DormMate PH</span>
                 </a>
 
                 <button class="navbar-toggler"
