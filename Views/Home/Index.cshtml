@@ -1,8 +1,428 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model DormMatePH.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<style>
+    .dashboard-page {
+        background: transparent;
+        min-height: 100vh;
+        padding: 25px 0 40px;
+    }
+
+    .welcome-panel {
+        background: linear-gradient(120deg, #164f43, #28765b);
+        color: #f3fbf5;
+        border-radius: 18px;
+        padding: 30px;
+        margin-bottom: 25px;
+        box-shadow: 0 8px 24px rgba(20, 70, 50, .18);
+    }
+
+        .welcome-panel h1 {
+            font-weight: 700;
+            font-size: 2rem;
+        }
+
+        .welcome-panel p {
+            color: #d7eee0;
+            margin-bottom: 0;
+        }
+
+    .dashboard-card {
+        background: #e7f2e8;
+        border: 1px solid #c8dfce;
+        border-radius: 16px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 4px 15px rgba(20, 40, 70, .04);
+    }
+
+    .stat-label {
+        color: #547365;
+        font-size: .9rem;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #173d30;
+    }
+
+    .section-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 18px;
+        color: #173d30;
+    }
+
+    .quick-action {
+        display: block;
+        background: #d9eadc;
+        border: 1px solid #c0dac7;
+        border-radius: 12px;
+        padding: 16px;
+        color: #214638;
+        text-decoration: none;
+        font-weight: 600;
+        transition: .2s;
+        height: 100%;
+    }
+
+        .quick-action:hover {
+            background: #c8e1cf;
+            border-color: #83b995;
+            color: #123f35;
+            transform: translateY(-2px);
+        }
+
+        .quick-action small {
+            display: block;
+            font-weight: 400;
+            color: #547365;
+            margin-top: 5px;
+        }
+
+    .dashboard-table th {
+        color: #547365;
+        font-weight: 600;
+        font-size: .85rem;
+        border-bottom: 1px solid #c8dfce;
+    }
+
+    .dashboard-table td {
+        vertical-align: middle;
+    }
+
+    .empty-state {
+        color: #547365;
+        padding: 20px 0;
+        text-align: center;
+    }
+
+    .status-pill {
+        border-radius: 30px;
+        padding: 5px 10px;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+</style>
+
+<div class="dashboard-page">
+    <div class="container">
+
+        @if (!Model.IsAuthenticated)
+        {
+            <div class="welcome-panel">
+                <h1>Welcome to DormMate PH</h1>
+                <p>Manage your dormitory expenses, chores, and shared responsibilities in one place.</p>
+                <div class="mt-4">
+                    <a asp-controller="Account" asp-action="Login"
+                       class="btn btn-light fw-semibold me-2">
+                        Log In
+                    </a>
+                    <a asp-controller="Account" asp-action="Register"
+                       class="btn btn-outline-light fw-semibold">
+                        Create Account
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="welcome-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h1>Hello, @(Model.FullName ?? "Housemate")!</h1>
+                        <p>Welcome back to your DormMate PH dashboard.</p>
+
+                        @if (Model.HasHousehold)
+                        {
+                            <p class="mt-2">
+                                <i class="bi bi-house-door"></i>
+                                Household: <strong>@Model.HouseholdName</strong>
+                                &nbsp;·&nbsp;
+                                @Model.HouseholdMemberCount members
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="mt-2">You haven't joined a household yet.</p>
+                        }
+                    </div>
+
+                    @if (Model.HasHousehold)
+                    {
+                        <a asp-controller="Household" asp-action="Index"
+                           class="btn btn-light fw-semibold">
+                            Manage Household
+                        </a>
+                    }
+                    else
+                    {
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Household" asp-action="Create"
+                               class="btn btn-light fw-semibold">
+                                Create Household
+                            </a>
+                            <a asp-controller="Household" asp-action="Join"
+                               class="btn btn-outline-light fw-semibold">
+                                Join Household
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (Model.HasHousehold)
+            {
+                <div class="row g-4 mb-4">
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="dashboard-card">
+                            <div class="stat-label">Total Utility Bills</div>
+                            <div class="stat-value">
+                                ₱@Model.TotalUtilityBillAmount.ToString("N2")
+                            </div>
+                            <small class="text-muted">Latest household bills</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="dashboard-card">
+                            <div class="stat-label">Utility Collected</div>
+                            <div class="stat-value text-success">
+                                ₱@Model.TotalUtilityCollected.ToString("N2")
+                            </div>
+                            <small class="text-muted">Payments marked as paid</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="dashboard-card">
+                            <div class="stat-label">Utility Outstanding</div>
+                            <div class="stat-value text-danger">
+                                ₱@Model.TotalUtilityOutstanding.ToString("N2")
+                            </div>
+                            <small class="text-muted">Pending utility shares</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="dashboard-card">
+                            <div class="stat-label">My Unsettled IOUs</div>
+                            <div class="stat-value text-warning">
+                                ₱@Model.MyUnsettledIOUAmount.ToString("N2")
+                            </div>
+                            <small class="text-muted">
+                                @Model.UnsettledIOUCount unsettled entries
+                            </small>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-card mb-4">
+                    <h2 class="section-title">Quick Actions</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <a asp-controller="Utility" asp-action="Index"
+                               class="quick-action">
+                                <i class="bi bi-receipt fs-4"></i>
+                                <div>Utility Bills</div>
+                                <small>View and manage shared bills</small>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3">
+                            <a asp-controller="Chore" asp-action="Index"
+                               class="quick-action">
+                                <i class="bi bi-list-check fs-4"></i>
+                                <div>Chore Board</div>
+                                <small>Manage household chores</small>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3">
+                            <a asp-controller="IOU" asp-action="Index"
+                               class="quick-action">
+                                <i class="bi bi-wallet2 fs-4"></i>
+                                <div>IOU Ledger</div>
+                                <small>Track shared expenses and debts</small>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3">
+                            <a asp-controller="PresenceTracker" asp-action="Index"
+                               class="quick-action">
+                                <i class="bi bi-calendar-check fs-4"></i>
+                                <div>Presence Tracker</div>
+                                <small>Manage presence and absences</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+
+                    <div class="col-lg-6">
+                        <div class="dashboard-card">
+                            <h2 class="section-title">
+                                <i class="bi bi-list-task text-primary"></i>
+                                Chore Overview
+                            </h2>
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>Pending Chores</span>
+                                <span class="badge bg-warning text-dark">
+                                    @Model.PendingChoreCount
+                                </span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>Completed Chores</span>
+                                <span class="badge bg-success">
+                                    @Model.CompletedChoreCount
+                                </span>
+                            </div>
+
+                            <hr />
+
+                            @if (Model.MyChoreAssignments.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table dashboard-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Chore</th>
+                                                <th>Due Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var assignment in Model.MyChoreAssignments)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        @(assignment.Chore?.ChoreName ?? "Chore")
+                                                    </td>
+                                                    <td>
+                                                        @(assignment.Chore?.DueDate.ToString("MMM dd, yyyy") ?? "—")
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="empty-state">
+                                    <i class="bi bi-check2-circle fs-3"></i>
+                                    <p class="mb-0">No chore assignments to display.</p>
+                                </div>
+                            }
+
+                            <a asp-controller="Chore" asp-action="Index"
+                               class="btn btn-outline-primary btn-sm mt-2">
+                                Open Chore Board
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="dashboard-card">
+                            <h2 class="section-title">
+                                <i class="bi bi-receipt text-primary"></i>
+                                Recent Utility Bills
+                            </h2>
+
+                            @if (Model.UtilityBills.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table dashboard-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Bill</th>
+                                                <th>Billing End</th>
+                                                <th>Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var bill in Model.UtilityBills)
+                                            {
+                                                <tr>
+                                                    <td>@bill.UtilityType</td>
+                                                    <td>@bill.BillingEndDate.ToString("MMM dd, yyyy")</td>
+                                                    <td>₱@bill.TotalAmount.ToString("N2")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="empty-state">
+                                    <i class="bi bi-receipt fs-3"></i>
+                                    <p class="mb-0">No utility bills have been added yet.</p>
+                                </div>
+                            }
+
+                            <a asp-controller="Utility" asp-action="Index"
+                               class="btn btn-outline-primary btn-sm mt-2">
+                                View All Bills
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-card">
+                    <h2 class="section-title">
+                        <i class="bi bi-calendar-event text-primary"></i>
+                        My Recent Absences
+                    </h2>
+
+                    @if (Model.RecentAbsences.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table dashboard-table">
+                                <thead>
+                                    <tr>
+                                        <th>Start Date</th>
+                                        <th>End Date</th>
+                                        <th>Reason</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var absence in Model.RecentAbsences)
+                                    {
+                                        <tr>
+                                            <td>@absence.StartDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@absence.EndDate.ToString("MMM dd, yyyy")</td>
+                                            <td>@absence.Reason</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="bi bi-calendar-check fs-3"></i>
+                            <p class="mb-0">No absence records to display.</p>
+                        </div>
+                    }
+
+                    <a asp-controller="PresenceTracker" asp-action="Index"
+                       class="btn btn-outline-primary btn-sm mt-2">
+                        Open Presence Tracker
+                    </a>
+                </div>
+            }
+        }
+    </div>
 </div>

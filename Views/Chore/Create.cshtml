@@ -1,0 +1,53 @@
+﻿@model DormMatePH.ViewModels.ChoreViewModel
+
+@{
+    ViewData["Title"] = "Create Chore";
+}
+
+<div class="container mt-4">
+    <h2>Create Chore</h2>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="ChoreName" class="form-label"></label>
+            <input asp-for="ChoreName" class="form-control" />
+            <span asp-validation-for="ChoreName" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description"
+                      class="form-control"
+                      rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="DueDate" class="form-label"></label>
+            <input asp-for="DueDate" type="date" class="form-control" />
+            <span asp-validation-for="DueDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="AssignedUserId" class="form-label"></label>
+            <select asp-for="AssignedUserId"
+                    asp-items="Model.HouseholdMembers"
+                    class="form-select">
+                <option value="">-- Leave Unassigned --</option>
+            </select>
+            <span asp-validation-for="AssignedUserId" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Chore</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

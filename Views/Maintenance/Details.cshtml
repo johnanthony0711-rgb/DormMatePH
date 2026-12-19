@@ -1,0 +1,48 @@
+﻿@model DormMatePH.ViewModels.MaintenanceReportViewModel
+
+@{
+    ViewData["Title"] = "Maintenance Report Details";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h3>@Model.Title</h3>
+        </div>
+
+        <div class="card-body">
+            <p><strong>Description:</strong></p>
+            <p>@Model.Description</p>
+
+            <p><strong>Location:</strong> @Model.Location</p>
+            <p><strong>Reported By:</strong> @Model.ReportedByName</p>
+            <p><strong>Date Reported:</strong> @Model.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")</p>
+
+            <p>
+                <strong>Priority:</strong>
+                <span class="badge @(Model.Priority == DormMatePH.Models.MaintenancePriority.Urgent ? "bg-danger" : Model.Priority == DormMatePH.Models.MaintenancePriority.High ? "bg-warning text-dark" : Model.Priority == DormMatePH.Models.MaintenancePriority.Medium ? "bg-info text-dark" : "bg-success")">
+                    @Model.Priority
+                </span>
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                <span class="badge bg-secondary">
+                    @Model.Status
+                </span>
+            </p>
+
+            @if (Model.CompletedAt.HasValue)
+            {
+                <p>
+                    <strong>Completed:</strong>
+                    @Model.CompletedAt.Value.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
+                </p>
+            }
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Back to Reports
+            </a>
+        </div>
+    </div>
+</div>

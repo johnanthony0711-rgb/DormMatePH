@@ -1,0 +1,85 @@
+﻿@model DormMatePH.ViewModels.MaintenanceReportViewModel
+
+@{
+    ViewData["Title"] = "Add Maintenance Report";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Report a Household Issue</h4>
+        </div>
+
+        <div class="card-body">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title"
+                           class="form-control"
+                           placeholder="Example: Broken kitchen sink" />
+                    <span asp-validation-for="Title"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description"
+                           class="form-label"></label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Describe the problem..."></textarea>
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Location"
+                           class="form-label"></label>
+                    <input asp-for="Location"
+                           class="form-control"
+                           placeholder="Example: Kitchen, second floor" />
+                    <span asp-validation-for="Location"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Priority"
+                           class="form-label"></label>
+
+                    <select asp-for="Priority"
+                            asp-items="Html.GetEnumSelectList<DormMatePH.Models.MaintenancePriority>()"
+                            class="form-select">
+                    </select>
+
+                    <span asp-validation-for="Priority"
+                          class="text-danger"></span>
+
+                    <small class="text-muted">
+                        Low = can wait |
+                        Medium = needs attention |
+                        High = prompt repair |
+                        Urgent = immediate attention
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Submit Report
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

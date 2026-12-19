@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="DormMatePH.csproj" />
+  <Project Path="DormMatePH.Tests/DormMatePH.Tests.csproj" />
 </Solution>

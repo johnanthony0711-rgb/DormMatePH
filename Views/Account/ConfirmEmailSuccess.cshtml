@@ -1,0 +1,26 @@
+﻿@{
+    ViewData["Title"] = "Email Confirmed";
+}
+
+<div class="container mt-5">
+    <div class="card shadow mx-auto" style="max-width: 500px;">
+        <div class="card-body p-4 text-center">
+
+            <h2 class="text-success">
+                Email Confirmed!
+            </h2>
+
+            <p class="mt-3">
+                Your email address has been successfully verified.
+                You can now log in to DormMate PH.
+            </p>
+
+            <a asp-controller="Account"
+               asp-action="Login"
+               class="btn btn-success mt-3">
+                Log In
+            </a>
+
+        </div>
+    </div>
+</div>
